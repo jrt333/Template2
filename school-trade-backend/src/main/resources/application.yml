@@ -61,7 +61,7 @@ google:
   oauth2:
     client-id: 42722722873-qr08vjl9t9fu498fi6p6s1jv9ooj9q0e.apps.googleusercontent.com
     client-secret: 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
-    redirect-uri: http://localhost:8081/oauth2/callback
+    redirect-uri: http://localhost:8080/oauth2/callback
     token-uri: https://oauth2.googleapis.com/token
     token-info-uri: https://oauth2.googleapis.com/tokeninfo
     user-info-uri: https://www.googleapis.com/oauth2/v2/userinfo

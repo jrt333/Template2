@@ -64,12 +64,11 @@ export default {
                 console.warn('Fetch user info error:', err);
             }
 
-            const target = state && typeof state === 'string' ? state : '/index';
+            const target = this.normalizeState(state);
             this.message = 'Authentication successful. Redirecting…';
             this.redirectTimer = setTimeout(() => {
-                const path = target.startsWith('/') ? target : '/index';
-                this.$router.replace(path);
-            }, 600);
+                this.redirectToTarget(target);
+            }, 400);
         } catch (e) {
             console.error(e);
             this.message = 'An unexpected error occurred while signing you in.';
@@ -84,6 +83,39 @@ export default {
     methods: {
         retry () {
             startGoogleOAuth(this.$route.query && this.$route.query.state ? this.$route.query.state : '/index');
+        },
+        normalizeState (state) {
+            if (!state || typeof state !== 'string') {
+                return '/index';
+            }
+            let decoded = state;
+            try {
+                decoded = decodeURIComponent(state);
+            } catch (e) {
+                decoded = state;
+            }
+            if (!decoded || decoded === '/') {
+                return '/index';
+            }
+            return decoded.startsWith('/') ? decoded : `/${decoded}`;
+        },
+        redirectToTarget (target) {
+            const path = target && typeof target === 'string' ? target : '/index';
+            if (this.$router && typeof this.$router.replace === 'function') {
+                this.$router.replace(path).catch(() => {
+                    this.forceWindowRedirect(path);
+                });
+            } else {
+                this.forceWindowRedirect(path);
+            }
+        },
+        forceWindowRedirect (path) {
+            if (typeof window === 'undefined') {
+                return;
+            }
+            const finalPath = path === '/index' ? '/' : path;
+            const origin = window.location && window.location.origin ? window.location.origin : '';
+            window.location.replace(`${origin}${finalPath === '/' ? '' : finalPath}`);
         }
     }
 };
