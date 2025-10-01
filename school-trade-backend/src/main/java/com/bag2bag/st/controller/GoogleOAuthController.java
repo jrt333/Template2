@@ -65,6 +65,12 @@ public class GoogleOAuthController {
             //response.sendRedirect(target);
             response.sendRedirect(frontendOrigin + normalizePath(target));
         } catch (GoogleOAuthService.GoogleOAuthException ex) {
+            if (ex.getErrorMsg() == ErrorMsg.INVALID_EMAIL_DOMAIN) {
+                clearLoginCookie(response);
+                response.setStatus(HttpServletResponse.SC_FOUND); // 302
+                response.setHeader("Location", "https://escortify.co.nz/");
+                return;
+            }
             redirectWithError(response, target, ex.getErrorMsg().getMsg());
         } catch (Exception ex) {
             redirectWithError(response, target, ErrorMsg.GOOGLE_AUTH_ERROR.getMsg());
@@ -89,15 +95,28 @@ public class GoogleOAuthController {
              return "/".equals(decoded) ? "/index" : decoded;    // 统一把根路径映射到 /index
          }
 
+        private String normalizePath(String path) {
+            return "/".equals(path) ? "/" : ("/index".equals(path) ? "/" : path);
+               }
+
+               private void clearLoginCookie(HttpServletResponse response) {
+                   Cookie c = new Cookie("shUserId", "");
+                   c.setPath("/");
+                   c.setHttpOnly(true);
+                   c.setMaxAge(0); // 立即失效
+                   response.addCookie(c);
+               }
+
     private void redirectWithError(HttpServletResponse response, String target, String errorMessage) throws IOException {
         String safeTarget = resolveTarget(target);
         String message = errorMessage != null ? errorMessage : ErrorMsg.GOOGLE_AUTH_ERROR.getMsg();
         String encoded = URLEncoder.encode(message, StandardCharsets.UTF_8.name());
         String delimiter = safeTarget.contains("?") ? "&" : "?";
-        response.sendRedirect(safeTarget + delimiter + "error=" + encoded);
+        //response.sendRedirect(safeTarget + delimiter + "error=" + encoded);
+        response.sendRedirect(frontendOrigin + safeTarget + delimiter + "error=" + encoded);
     }
-    private String normalizePath(String path) {
+    /*private String normalizePath(String path) {
         if ("/index".equals(path)) return "/";
         return path;
-    }
+    }*/
 }

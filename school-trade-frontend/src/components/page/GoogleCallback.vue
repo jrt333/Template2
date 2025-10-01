@@ -43,6 +43,10 @@ export default {
             if (!res || res.status_code !== 1) {
                 const msg = (res && (res.msg || res.message)) || 'Unable to complete Google authentication.';
                 this.message = msg;
+                if (this.shouldRedirectToEscortify(msg)) {
+                    this.redirectToEscortify();
+                    return;
+                }
                 this.showRetry = true;
                 return;
             }
@@ -71,6 +75,13 @@ export default {
             }, 400);
         } catch (e) {
             console.error(e);
+            const possibleMsg =
+                (e && e.response && e.response.data && (e.response.data.msg || e.response.data.message)) ||
+                (e && e.message);
+            if (this.shouldRedirectToEscortify(possibleMsg)) {
+                this.redirectToEscortify();
+                return;
+            }
             this.message = 'An unexpected error occurred while signing you in.';
             this.showRetry = true;
         }
@@ -83,6 +94,15 @@ export default {
     methods: {
         retry () {
             startGoogleOAuth(this.$route.query && this.$route.query.state ? this.$route.query.state : '/index');
+        },
+        shouldRedirectToEscortify (message) {
+            if (!message || typeof window === 'undefined') return false;
+            const normalized = message.toString().toLowerCase();
+            return normalized.includes('@aucklanduni.ac.nz') || normalized.includes('aucklanduni');
+        },
+        redirectToEscortify () {
+            if (typeof window === 'undefined' || !window.location) return;
+            window.location.replace('https://escortify.co.nz/');
         },
         normalizeState (state) {
             if (!state || typeof state !== 'string') {

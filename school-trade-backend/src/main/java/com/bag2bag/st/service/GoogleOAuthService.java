@@ -42,12 +42,14 @@ public class GoogleOAuthService {
         if (code == null || code.trim().isEmpty()) {
             throw new GoogleOAuthException(ErrorMsg.PARAM_ERROR);
         }
-        String finalRedirectUri = redirectUri;
-        if (finalRedirectUri == null || finalRedirectUri.trim().isEmpty()) {
-            finalRedirectUri = googleRedirectUri;
-        }
+
+        // 1) 统一 redirect_uri（与控制台一致）
+        String finalRedirectUri = (redirectUri != null && !redirectUri.trim().isEmpty())
+                ? redirectUri.trim()
+                : googleRedirectUri;
 
         try {
+            // 2) 用 code 换 token
             Map<String, Object> params = new HashMap<>();
             params.put("code", code.trim());
             params.put("client_id", googleClientId);
@@ -67,6 +69,7 @@ public class GoogleOAuthService {
                 throw new GoogleOAuthException(ErrorMsg.GOOGLE_AUTH_ERROR);
             }
 
+            // 3) 校验 id_token
             String tokenInfoResp = HttpUtil.get(googleTokenInfoUri + "?id_token=" + idToken);
             JSONObject tokenInfo = JSON.parseObject(tokenInfoResp);
             if (tokenInfo == null) {
@@ -74,6 +77,10 @@ public class GoogleOAuthService {
             }
 
             if (!googleClientId.equals(tokenInfo.getString("aud"))) {
+                throw new GoogleOAuthException(ErrorMsg.GOOGLE_AUTH_ERROR);
+            }
+            String iss = tokenInfo.getString("iss");
+            if (iss != null && !("accounts.google.com".equals(iss) || "https://accounts.google.com".equals(iss))) {
                 throw new GoogleOAuthException(ErrorMsg.GOOGLE_AUTH_ERROR);
             }
 
@@ -91,35 +98,38 @@ public class GoogleOAuthService {
                 throw new GoogleOAuthException(ErrorMsg.GOOGLE_AUTH_ERROR);
             }
 
+            // 4) 基本资料：先从 tokenInfo 拿，不足再 /userinfo 补齐
             String name = tokenInfo.getString("name");
             String picture = tokenInfo.getString("picture");
 
-            if ((name == null || name.trim().isEmpty()) || (picture == null || picture.trim().isEmpty())) {
-                if (accessToken != null && !accessToken.trim().isEmpty()) {
+            if (blank(name) || blank(picture)) {
+                if (!blank(accessToken)) {
                     String userInfoResp = HttpUtil.get(googleUserInfoUri + "?access_token=" + accessToken);
                     JSONObject userInfo = JSON.parseObject(userInfoResp);
                     if (userInfo != null) {
-                        if (name == null || name.trim().isEmpty()) {
+                        if (blank(name)) {
                             name = userInfo.getString("name");
                         }
-                        if (picture == null || picture.trim().isEmpty()) {
+                        if (blank(picture)) {
                             picture = userInfo.getString("picture");
                         }
                     }
                 }
             }
 
-            if (name == null || name.trim().isEmpty()) {
+            if (blank(name)) {
                 int index = email.indexOf('@');
                 name = index > 0 ? email.substring(0, index) : email;
             }
-            String upi = email;
-            if (picture == null || picture.trim().isEmpty()) {
-                picture = "https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png";
-            }
+            String upi = extractUpi(email);
 
+            // 5) 创建或更新用户
             User user = userService.findByEmail(email);
             if (user == null) {
+                // 新用户：允许用 Google 头像；若无则用占位图
+                if (blank(picture)) {
+                    picture = "https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png";
+                }
                 user = new User();
                 user.setEmailNumber(email);
                 user.setAccountNumber(upi);
@@ -140,26 +150,25 @@ public class GoogleOAuthService {
                 User patch = new User();
                 patch.setId(user.getId());
                 boolean needUpdate = false;
-                if (!upi.equals(user.getAccountNumber())) {
-                    patch.setAccountNumber(upi);
-                    needUpdate = true;
-                }
-                if (!upi.equals(user.getUPI())) {
-                    patch.setUPI(upi);
-                    needUpdate = true;
-                }
+
+                if (!upi.equalsIgnoreCase(user.getAccountNumber())) { patch.setAccountNumber(upi); needUpdate = true; }
+                if (!upi.equalsIgnoreCase(user.getUPI()))           { patch.setUPI(upi);           needUpdate = true; }
                 if (user.getEmailNumber() == null || !user.getEmailNumber().equalsIgnoreCase(email)) {
-                    patch.setEmailNumber(email);
-                    needUpdate = true;
+                    patch.setEmailNumber(email); needUpdate = true;
                 }
-                if (name != null && !name.equals(user.getNickname())) {
+
+                // 昵称：仅当库里为空时才覆盖
+                if (blank(user.getNickname()) && !blank(name)) {
                     patch.setNickname(name);
                     needUpdate = true;
                 }
-                if (picture != null && !picture.equals(user.getAvatar())) {
+
+                // 头像：仅当当前头像仍是默认/Google 或为空时才刷新
+                if (shouldRefreshAvatar(user.getAvatar(), picture)) {
                     patch.setAvatar(picture);
                     needUpdate = true;
                 }
+
                 if (needUpdate) {
                     userService.updateUserSelective(patch);
                     user = userService.getUser(user.getId());
@@ -169,7 +178,6 @@ public class GoogleOAuthService {
             if (user == null) {
                 throw new GoogleOAuthException(ErrorMsg.SYSTEM_ERROR);
             }
-
             if (user.getUserStatus() != null && user.getUserStatus().equals((byte) 1)) {
                 throw new GoogleOAuthException(ErrorMsg.ACCOUNT_Ban);
             }
@@ -181,6 +189,7 @@ public class GoogleOAuthService {
             throw new GoogleOAuthException(ErrorMsg.GOOGLE_AUTH_ERROR, e);
         }
     }
+
 
     public static class GoogleOAuthException extends RuntimeException {
         private final ErrorMsg errorMsg;
@@ -199,4 +208,33 @@ public class GoogleOAuthService {
             return errorMsg;
         }
     }
+    private boolean shouldRefreshAvatar(String current, String newPic) {
+        if (blank(newPic)) return false;
+        if (blank(current)) return true;
+        if (looksLikeGoogleAvatar(current)) return true;
+        if (looksLikePlaceholder(current)) return true;
+        return false; // 认为用户已有自定义头像，不覆盖
+    }
+
+    private boolean looksLikeGoogleAvatar(String url) {
+        return url != null && (url.contains("googleusercontent.com") || url.contains("lh3.googleusercontent.com"));
+    }
+
+    private boolean looksLikePlaceholder(String url) {
+        return url != null && (
+                url.contains("cube.elemecdn.com")      // 你现在的占位图
+                        || url.endsWith("/avatar.png")         // 例：项目内的默认头像路径
+                        || url.contains("/default-avatar")     // 例：你项目的默认目录
+        );
+    }
+    private static boolean blank(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+    private static String extractUpi(String email) {
+        if (email == null) return null;
+        int at = email.indexOf('@');
+        return at > 0 ? email.substring(0, at).toLowerCase(Locale.ROOT) : email.toLowerCase(Locale.ROOT);
+    }
+
+
 }
