@@ -32,7 +32,9 @@ public enum ErrorMsg {
     FORM_NUMBER_ERROR("Invalid form ID."),
     REPEAT_COMMIT_ERROR("Please do not submit repeatedly."),
     COMMIT_FAIL_ERROR("Submission failed."),
-    FAVORITE_EXIT("Favorite already exists.");
+    FAVORITE_EXIT("Favorite already exists."),
+    GOOGLE_AUTH_ERROR("Google authentication failed. Please try again."),
+    INVALID_EMAIL_DOMAIN("Only @aucklanduni.ac.nz accounts can sign in.");
 
     private String msg;
 

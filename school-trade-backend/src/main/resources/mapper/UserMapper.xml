@@ -39,6 +39,14 @@
     where id = #{id,jdbcType=BIGINT}
   </select>
 
+  <select id="selectByEmail" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from sh_user
+    where `Email_number` = #{email,jdbcType=VARCHAR}
+    limit 1
+  </select>
+
   <select id="countNormalUser" resultType="int">
     select count(*) from sh_user
     where user_status is null or user_status = 0

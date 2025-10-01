@@ -20,7 +20,7 @@
                     </el-input>
                     <div class="login-submit" style="margin-top: 20px"  >
                         <el-button type="primary" @click="login">登录</el-button>
-                        <el-button type="success" autocomplete="off" @click="$router.push('/login')" style="margin-left: 20px">前台登录</el-button>
+                        <el-button type="success" autocomplete="off" @click="goToFront" style="margin-left: 20px">前台登录</el-button>
                     </div>
                 </el-form>
             </div>
@@ -29,6 +29,7 @@
 </template>
 
 <script>
+import { startGoogleOAuth } from '@/utils/googleAuth';
     export default {
         name: "login",
         data() {
@@ -55,6 +56,12 @@
                         this.$message.error('登录失败，账号或密码错误！');
                     }
                 });
+            },
+            goToFront() {
+                const back = this.$route && this.$route.query && this.$route.query.redirect
+                    ? this.$route.query.redirect
+                    : '/index';
+                startGoogleOAuth(back);
 
             }
         }

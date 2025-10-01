@@ -66,4 +66,20 @@ public class UserServiceImpl implements UserService {
         return userMapper.selectByPrimaryKey(id);
     }
 
+    @Override
+    public User findByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            return null;
+        }
+        return userMapper.selectByEmail(email.trim());
+    }
+
+    @Override
+    public boolean updateUserSelective(User user) {
+        if (user == null || user.getId() == null) {
+            return false;
+        }
+        return userMapper.updateByPrimaryKeySelective(user) > 0;
+    }
+
 }

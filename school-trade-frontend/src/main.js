@@ -7,6 +7,7 @@ import 'element-ui/lib/theme-chalk/index.css';
 import 'babel-polyfill';
 
 import api from './api/index.js';
+import { startGoogleOAuth } from './utils/googleAuth';
 Vue.prototype.$api = api;
 
 let globalData={
@@ -33,27 +34,31 @@ router.beforeEach((to, from, next) => {
     document.title = `${to.meta.title}`;
     // console.log(to.path,'userInfo:',Vue.prototype.$globalData.userInfo);
     const nickname = Vue.prototype.$globalData.userInfo.nickname;
-    if (!nickname
-        &&(to.path === '/me'
+    const needLogin = !nickname && (to.path === '/me'
         || to.path === '/message'
         || to.path === '/release'
-        || to.path === '/order')) {
-        api.getUserInfo().then(res=>{
-           console.log('getUserInfo:',res);
-           if(res.status_code!==1){
-               next('/login');
-           }else {
-               res.data.signInTime=res.data.signInTime.substring(0,10);
-               Vue.prototype.$globalData.userInfo=res.data;
-               next();
-           }
-        }).catch(e=>{
-            next('/login');
-        });
+        || to.path === '/order');
 
-    }else{
+    if (!needLogin) {
         next();
+        return;
     }
+    api.getUserInfo().then(res=>{
+        console.log('getUserInfo:',res);
+        if(res.status_code!==1){
+            const back = to.fullPath || '/index';
+            startGoogleOAuth(back);
+        }else {
+            if (res.data && res.data.signInTime) {
+                res.data.signInTime=res.data.signInTime.substring(0,10);
+            }
+            Vue.prototype.$globalData.userInfo=res.data;
+            next();
+        }
+    }).catch(e=>{
+        const back = to.fullPath || '/index';
+        startGoogleOAuth(back);
+    });
 });
 
 new Vue({

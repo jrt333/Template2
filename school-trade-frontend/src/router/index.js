@@ -59,14 +59,9 @@ export default new Router({
             meta: { title: '订单详情 | Bag2Bag' }
         },
         {
-            path: '/login',
-            component: () => import('../components/page/login.vue'),
-            meta: { title: 'Bag2Bag | Login' }
-        },
-        {
-            path: '/sign-in',
-            component: () => import('../components/page/sign-in.vue'),
-            meta: { title: 'Bag2Bag | Sign In' }
+            path: '/oauth2/callback',
+            component: () => import('../components/page/GoogleCallback.vue'),
+            meta: { title: 'Bag2Bag | Signing In' }
         },
         {
             path: '/login-admin',

@@ -92,6 +92,7 @@ import IClothes from '../../assets/hood.png'
 import ISports  from '../../assets/sports.png'
 import ILiving  from '../../assets/sofa.png'
 import IOther   from '../../assets/application.png'
+import { startGoogleOAuth } from '@/utils/googleAuth'
 
 export default {
   name: 'index',
@@ -244,7 +245,13 @@ export default {
       }
     },
 
-    _getCode(res) {
+      startGoogleSignIn(back) {
+          const target = back || (this.$route && this.$route.fullPath) || '/'
+          startGoogleOAuth(target)
+      },
+
+
+      _getCode(res) {
       if (!res) return 0;
 
       // 1) 已解包：{status_code, code, message/msg, data...}
@@ -278,9 +285,9 @@ export default {
 
       // 1) 登入檢查
       if (!this.isAuthed || !this.isAuthed()) {
-        if (this.$message && this.$message.warning) this.$message.warning('Please Login'); else alert('Please Login');
+          if (this.$message && this.$message.warning) this.$message.warning('Please login with your Google account.'); else alert('Please login with your Google account.');
         var back = (this.$route && this.$route.fullPath) ? this.$route.fullPath : '/';
-        this.$router && this.$router.push && this.$router.push({ path: '/login', query: { redirect: back }});
+          this.startGoogleSignIn(back);
         return;
       }
 
@@ -338,7 +345,7 @@ export default {
 
         if (status === 401 || /未登錄|未登录|請先登入|請先登录|not\s*login/i.test(msg || '')) {
           var back2 = (this.$route && this.$route.fullPath) ? this.$route.fullPath : '/';
-          this.$router && this.$router.push && this.$router.push({ path: '/login', query: { redirect: back2 }});
+            this.startGoogleSignIn(back2);
           return;
         }
 

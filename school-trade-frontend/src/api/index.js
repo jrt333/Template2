@@ -1,13 +1,7 @@
 import request from '../utils/request';
 
 const api = {
-    userLogin(query) {
-        return request({
-            url: '/user/login',
-            method: 'get',
-            params: query
-        });
-    },
+
     logout(query) {
         return request({
             url: '/user/logout',
@@ -15,20 +9,14 @@ const api = {
             params: query
         });
     },
-    signIn(data) {
+    googleLogin(data) {
         return request({
-            url: '/user/sign-in',
+            url: '/user/google-login',
             method: 'post',
             data: data
         });
     },
-    getEmailCode(query) {
-        return request({
-            url: '/user/code',
-            method: 'get',
-            params: query
-        });
-    },
+
     getUserInfo(query) {
         return request({
             url: '/user/info',

@@ -31,13 +31,16 @@
     >
 
       <!-- 用户信息 -->
-      <div class="user-section" @click="user ? goToProfile() : goToLogin(); drawer=false">
+        <div class="user-section" @click="onUserSectionClick">
         <div class="user-avatar">
           <img :src="user && user.avatar ? user.avatar : defaultAvatar" alt="User avatar" />
         </div>
         <div class="user-info">
-          <div class="user-name">{{ user ? user.nickname : 'Guest' }}</div>
-          <div class="user-subtitle">{{ user ? 'View Profile' : 'Login to your account' }}</div>
+            <template v-if="user">
+                <div class="user-name">{{ userNickname }}</div>
+                <div class="user-subtitle">View Profile</div>
+            </template>
+            <div v-else class="user-signin">Sign in with Google</div>
         </div>
       </div>
 
@@ -76,19 +79,19 @@
         <div class="nav-divider"></div>
 
         <!-- 登录 / 登出 -->
-        <router-link
+        <a
             v-if="!user"
-            to="/login"
+            href="#"
             class="nav-item"
-            @click.native="drawer = false"
+            @click.prevent="startGoogleLogin"
         >
           <div class="nav-icon">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v12z"/>
             </svg>
           </div>
-          <span class="nav-text">Login</span>
-        </router-link>
+            <span class="nav-text">Sign in with Google</span>
+        </a>
 
         <a
             v-if="user"
@@ -113,6 +116,7 @@
 
 <script>
 import Logo from '@/assets/logo.png'
+import { startGoogleOAuth } from '@/utils/googleAuth'
 
 export default {
   name: 'AppHeader',
@@ -123,7 +127,17 @@ export default {
       logo: Logo,
       user: null,
       defaultAvatar: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMzAiIGZpbGw9IiNmM2Y0ZjYiLz4KPGNpcmNsZSBjeD0iMzAiIGN5PSIyMyIgcj0iOCIgZmlsbD0iIzZiNzI4MCIvPgo8cGF0aCBkPSJNMTUgNDVjMC02IDYtMTIgMTUtMTJzMTUgNiAxNSAxMiIgZmlsbD0iIzZiNzI4MCIvPgo8L3N2Zz4K',
-      unreadCount: 2
+      unreadCount: 2,
+        startingOAuth: false
+    }
+  },
+    computed: {
+        userNickname () {
+            if (!this.user) return ''
+            if (this.user.nickname) return this.user.nickname
+            if (this.user.upi) return this.user.upi
+            if (this.user.emailNumber) return this.user.emailNumber
+            return 'User'
     }
   },
   created() {
@@ -147,11 +161,11 @@ export default {
     },
     async fetchMe() {
       try {
-        const res = await this.$api.get('/user', { withCredentials: true })
-        const d = res && res.data ? res.data : res
-        if (d && d.status_code === 1 && d.data) {
-          localStorage.setItem('user', JSON.stringify(d.data))
-          this.user = d.data
+          if (!this.$api || typeof this.$api.getUserInfo !== 'function') return
+          const res = await this.$api.getUserInfo()
+          if (res && res.status_code === 1 && res.data) {
+              localStorage.setItem('user', JSON.stringify(res.data))
+              this.user = res.data
         }
       } catch {}
     },
@@ -195,9 +209,8 @@ export default {
 
       // 6) 关闭抽屉并跳到登录页（带回跳）
       this.drawer = false;
-      var back = (this.$route && this.$route.fullPath) ? this.$route.fullPath : '/';
       if (this.$router) {
-        this.$router.push({ path: '/index', query: { redirect: back } });
+          this.$router.push({ path: '/index' });
       }
 
       // 7) 反馈
@@ -208,8 +221,12 @@ export default {
       this.loggingOut = false;
       window.location.reload();
     },
-    goToLogin() {
-      this.$router.push({ path: '/login', query: { redirect: this.$route.fullPath } })
+      startGoogleLogin() {
+          if (this.startingOAuth) return
+          this.drawer = false
+          this.startingOAuth = true
+          const back = (this.$route && this.$route.fullPath) ? this.$route.fullPath : '/index'
+          startGoogleOAuth(back)
     },
     goToProfile () {
       if (this.$route && this.$route.name === 'me') {
@@ -218,6 +235,14 @@ export default {
         this.$router.push({ name: 'me' })
       }
       this.drawer = false
+    },
+      onUserSectionClick () {
+          if (this.user) {
+              this.goToProfile()
+          } else {
+              this.drawer = false
+              this.startGoogleLogin()
+          }
     }
   },
 }
@@ -393,6 +418,16 @@ export default {
   font-size: 13px;
   color: #64748b;
   font-weight: 500;
+}
+
+.user-signin {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.user-section:hover .user-signin {
+    color: var(--line);
 }
 
 /* Navigation Menu */

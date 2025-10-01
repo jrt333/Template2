@@ -57,4 +57,7 @@ public interface UserService {
     PageVo<User> getUserByStatus(int status, int page, int nums);
 
     User getPublicUserById(Long id);
+    User findByEmail(String email);
+
+    boolean updateUserSelective(User user);
 }
