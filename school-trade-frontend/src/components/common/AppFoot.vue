@@ -15,12 +15,14 @@
         width: 100%;
         display: flex;
         justify-content: center;
-        height: 40px;
-        padding-top: 10px;
+        align-items: center;
+        min-height: clamp(40px, 8vw, 64px);
+        padding: clamp(12px, 3vw, 18px) 0;
     }
 
     .author {
-        color: #999999;
-        font-size: 14px;
+        color: #6b7280;
+        font-size: clamp(13px, 1vw + 11px, 15px);
+        letter-spacing: 0.02em;
     }
 </style>

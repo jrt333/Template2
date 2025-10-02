@@ -259,22 +259,26 @@ export default {
   background: var(--nav);
   color: #fff;
   border-bottom: 4px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 90;
 }
 
 .bar {
-  height: 88px;
-  max-width: 1080px;
+    height: clamp(72px, 4vw + 64px, 88px);
+    width: min(var(--page-max-width), 100%);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: max-content 1fr max-content;
   align-items: center;
-  padding: 0 16px;
+    column-gap: clamp(12px, 3vw, 32px);
+    padding: 0 clamp(16px, 4vw, 40px);
 }
 
 .brand {
   font-weight: 900;
-  letter-spacing: 1px;
-  font-size: 28px;
+    letter-spacing: .08em;
+    font-size: clamp(20px, 2.4vw + 12px, 28px);
   color: #fff;
   text-decoration: none;
 }
@@ -283,7 +287,7 @@ export default {
 
 .brand-mark {
   justify-self: center;
-  height: 80px;
+    height: clamp(48px, 6vw + 28px, 80px);
   width: auto;
   opacity: .95;
   display: block;
@@ -293,28 +297,29 @@ export default {
   justify-self: end;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+    gap: clamp(8px, 2.5vw, 16px);
 }
 
 /* Post Item 按钮样式 */
 .post-btn {
   color: #fff;
   text-decoration: none;
-  padding: 8px 16px;
-  border-radius: 10px;
+    padding: clamp(6px, 2vw, 10px) clamp(12px, 3vw, 18px);
+    border-radius: 12px;
   border: rgba(59, 167, 255, 0.1);
   background: #0c1240;
   display: flex;
   align-items: center;
-  gap: 8px;
+    gap: clamp(6px, 2vw, 10px);
   font-weight: 600;
-  font-size: 14px;
+    font-size: clamp(12px, 1.2vw + 10px, 15px);
   transition: all 0.3s ease;
+    min-height: clamp(36px, 4vw, 44px);
 }
 
 .post-btn svg {
-  width: 18px;
-  height: 18px;
+    width: clamp(16px, 1.2vw + 12px, 20px);
+    height: clamp(16px, 1.2vw + 12px, 20px);
 }
 
 .post-btn:hover {
@@ -338,10 +343,14 @@ export default {
   border: 0;
   background: transparent;
   color: #fff;
-  font-size: 22px;
+    font-size: clamp(18px, 1.8vw + 12px, 24px);
   cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 10px;
+    padding: clamp(6px, 2vw, 10px);
+    border-radius: 12px;
+    width: clamp(36px, 4vw + 26px, 48px);
+    height: clamp(36px, 4vw + 26px, 48px);
+    display: grid;
+    place-items: center;
 }
 
 .menu-btn:hover { background: var(--line); }
@@ -555,19 +564,44 @@ export default {
   50% { opacity: 0.8; }
 }
 
+@media (max-width: 860px) {
+    .bar {
+        grid-template-columns: auto auto;
+        grid-template-areas: 'brand actions' 'logo actions';
+        row-gap: 6px;
+    }
+
+    .brand {
+        grid-area: brand;
+        justify-self: start;
+    }
+
+    .brand-mark {
+        grid-area: logo;
+        justify-self: start;
+        height: clamp(44px, 8vw, 64px);
+    }
+
+    .actions {
+        grid-area: actions;
+        justify-self: end;
+    }
+}
+
 /* Responsive */
 @media (max-width: 640px) {
-  .bar { height: 74px; }
-  .brand { font-size: 22px; }
+    .bar {
+        padding: 0 clamp(16px, 6vw, 24px);
+        grid-template-columns: auto auto;
+        grid-template-areas: 'brand actions';
+    }
 
-  .post-btn {
-    padding: 6px 12px;
-    font-size: 12px;
+    .brand-mark {
+        display: none;
   }
 
-  .post-btn svg {
-    width: 16px;
-    height: 16px;
+    .post-btn {
+        min-width: auto;
   }
 
   .user-section {
@@ -588,5 +622,15 @@ export default {
   .nav-text {
     font-size: 14px;
   }
+}
+
+@media (max-width: 420px) {
+    .post-btn {
+        display: none;
+    }
+
+    .actions {
+        gap: 10px;
+    }
 }
 </style>
